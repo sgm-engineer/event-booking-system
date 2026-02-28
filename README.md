@@ -1,59 +1,293 @@
-<p align="center"><a href="https://laravel.com" target="_blank"><img src="https://raw.githubusercontent.com/laravel/art/master/logo-lockup/5%20SVG/2%20CMYK/1%20Full%20Color/laravel-logolockup-cmyk-red.svg" width="400" alt="Laravel Logo"></a></p>
+# Event Booking System
 
-<p align="center">
-<a href="https://github.com/laravel/framework/actions"><img src="https://github.com/laravel/framework/workflows/tests/badge.svg" alt="Build Status"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/dt/laravel/framework" alt="Total Downloads"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/v/laravel/framework" alt="Latest Stable Version"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/l/laravel/framework" alt="License"></a>
-</p>
+定員管理・重複申込防止・モック決済機能を備えたイベント予約システムです。
+**Clean Architecture（4層構造）** を採用し、ビジネスロジックをフレームワークから完全に分離しています。
 
-## About Laravel
+## プロジェクト概要
 
-Laravel is a web application framework with expressive, elegant syntax. We believe development must be an enjoyable and creative experience to be truly fulfilling. Laravel takes the pain out of development by easing common tasks used in many web projects, such as:
+### 背景・目的
 
-- [Simple, fast routing engine](https://laravel.com/docs/routing).
-- [Powerful dependency injection container](https://laravel.com/docs/container).
-- Multiple back-ends for [session](https://laravel.com/docs/session) and [cache](https://laravel.com/docs/cache) storage.
-- Expressive, intuitive [database ORM](https://laravel.com/docs/eloquent).
-- Database agnostic [schema migrations](https://laravel.com/docs/migrations).
-- [Robust background job processing](https://laravel.com/docs/queues).
-- [Real-time event broadcasting](https://laravel.com/docs/broadcasting).
+このプロジェクトは、以下の目的で設計・実装しました。
 
-Laravel is accessible, powerful, and provides tools required for large, robust applications.
+1. **Clean Architectureの実践的な理解**
+   書籍やチュートリアルで学んだ概念を、実際のLaravelプロジェクトに落とし込むことで、設計原則の本質を理解する
 
-## Learning Laravel
+2. **テスタビリティの高いドメインモデル**
+   フレームワーク起動なしでビジネスロジックをテストできる構造を実現する
 
-Laravel has the most extensive and thorough [documentation](https://laravel.com/docs) and video tutorial library of all modern web application frameworks, making it a breeze to get started with the framework. You can also check out [Laravel Learn](https://laravel.com/learn), where you will be guided through building a modern Laravel application.
+3. **Aggregate設計の実践**
+   DDDにおけるAggregate Rootの概念を適用し、整合性の境界を明確にする
 
-If you don't feel like reading, [Laracasts](https://laracasts.com) can help. Laracasts contains thousands of video tutorials on a range of topics including Laravel, modern PHP, unit testing, and JavaScript. Boost your skills by digging into our comprehensive video library.
+### 主な機能
 
-## Laravel Sponsors
+| 機能 | 説明 | ビジネスルール |
+|------|------|----------------|
+| イベント作成 | タイトル・価格・定員・開催日を指定してイベントを作成 | 定員は1人以上、価格は0以上 |
+| 申込 | ユーザーがイベントに申し込む | 定員チェック、重複申込防止、開催前のみ可 |
+| キャンセル | 申込をキャンセルする | 開催前のみ可、キャンセル済みは再キャンセル不可 |
+| モック決済 | 有料イベントの決済処理（モック実装） | 決済成功時のみ申込確定 |
 
-We would like to extend our thanks to the following sponsors for funding Laravel development. If you are interested in becoming a sponsor, please visit the [Laravel Partners program](https://partners.laravel.com).
+## 技術スタック
 
-### Premium Partners
+| カテゴリ | 技術 |
+|----------|------|
+| 言語 | PHP 8.2 |
+| フレームワーク | Laravel 12 |
+| テスト | PHPUnit 11 |
+| アーキテクチャ | Clean Architecture（4層構造） |
+| 設計パターン | DDD（Aggregate, Entity, ValueObject, Repository） |
 
-- **[Vehikl](https://vehikl.com)**
-- **[Tighten Co.](https://tighten.co)**
-- **[Kirschbaum Development Group](https://kirschbaumdevelopment.com)**
-- **[64 Robots](https://64robots.com)**
-- **[Curotec](https://www.curotec.com/services/technologies/laravel)**
-- **[DevSquad](https://devsquad.com/hire-laravel-developers)**
-- **[Redberry](https://redberry.international/laravel-development)**
-- **[Active Logic](https://activelogic.com)**
+## アーキテクチャ概要
 
-## Contributing
+### なぜClean Architectureを選んだか
 
-Thank you for considering contributing to the Laravel framework! The contribution guide can be found in the [Laravel documentation](https://laravel.com/docs/contributions).
+1. **ビジネスロジックの独立性**
+   Laravelに依存しないDomain層を作ることで、フレームワークのバージョンアップや将来的な技術変更に強い構造を実現
 
-## Code of Conduct
+2. **テストの高速化**
+   Domain層のテストはLaravelを起動せず純粋なPHPとして実行できるため、テストが高速（66テストを0.01秒で実行）
 
-In order to ensure that the Laravel community is welcoming to all, please review and abide by the [Code of Conduct](https://laravel.com/docs/contributions#code-of-conduct).
+3. **責務の明確化**
+   各層の役割が明確になり、「このコードはどこに書くべきか」という判断基準が生まれる
 
-## Security Vulnerabilities
+### 4層構造
 
-If you discover a security vulnerability within Laravel, please send an e-mail to Taylor Otwell via [taylor@laravel.com](mailto:taylor@laravel.com). All security vulnerabilities will be promptly addressed.
+```
+┌─────────────────────────────────────────────────────────┐
+│  Presentation層（API Controllers / CLI Commands）       │
+│  - HTTPリクエストの受付・レスポンス生成                   │
+│  - Artisanコマンドの定義                                │
+├─────────────────────────────────────────────────────────┤
+│  Application層（UseCases）                              │
+│  - ユースケースごとのビジネスフロー制御                   │
+│  - トランザクション境界の管理                            │
+├─────────────────────────────────────────────────────────┤
+│  Domain層（Entities / ValueObjects / Business Rules）   │
+│  - ビジネスルールの実装（定員チェック、重複防止など）      │
+│  - フレームワーク非依存の純粋なPHP                       │
+├─────────────────────────────────────────────────────────┤
+│  Infrastructure層（Repositories / External Services）   │
+│  - データ永続化の実装                                   │
+│  - 外部サービス（決済など）との連携                      │
+└─────────────────────────────────────────────────────────┘
+```
 
-## License
+### 依存関係の方向
 
-The Laravel framework is open-sourced software licensed under the [MIT license](https://opensource.org/licenses/MIT).
+```
+Presentation → Application → Domain ← Infrastructure
+                    ↓
+              Domain層が中心
+         （他の層はDomainに依存する）
+```
+
+**ポイント**: Infrastructure層はDomain層のインターフェースに依存します（依存性逆転の原則）。これにより、テスト時にInMemory実装、本番時にEloquent実装といった切り替えが容易になります。
+
+## ディレクトリ構成
+
+```
+app/
+├── Domain/                          # ドメイン層（純粋PHP）
+│   ├── Event/
+│   │   ├── Event.php                # Aggregate Root
+│   │   ├── EventId.php              # ValueObject
+│   │   ├── EventStatus.php          # Enum
+│   │   ├── Capacity.php             # ValueObject
+│   │   └── EventRepositoryInterface.php
+│   ├── Registration/
+│   │   ├── Registration.php         # Entity
+│   │   ├── RegistrationId.php       # ValueObject
+│   │   └── RegistrationStatus.php   # Enum
+│   ├── User/
+│   │   ├── UserId.php               # ValueObject
+│   │   └── UserName.php             # ValueObject
+│   ├── Shared/
+│   │   └── Money.php                # ValueObject
+│   └── Exception/                   # ドメイン例外
+│
+├── Application/                     # アプリケーション層
+│   ├── UseCase/
+│   │   ├── CreateEvent/
+│   │   ├── RegisterForEvent/
+│   │   └── CancelRegistration/
+│   └── Service/
+│       └── PaymentServiceInterface.php
+│
+├── Infrastructure/                  # インフラストラクチャ層
+│   ├── Persistence/
+│   │   └── InMemory/                # テスト・開発用の実装
+│   └── Payment/
+│       └── MockPaymentGateway.php
+│
+└── Presentation/                    # プレゼンテーション層
+    ├── Http/Controllers/Api/
+    └── Console/Commands/
+```
+
+## 主な設計判断とその根拠
+
+### 1. EventをAggregate Rootとして設計
+
+**判断**: EventエンティティがRegistration（申込）を内部で管理する構造を採用
+
+**理由**:
+- 「定員を超えて申込できない」「同一ユーザーは1回のみ申込可能」といったビジネスルールは、Eventの文脈でのみ意味を持つ
+- これらのルールをEvent内部に集約することで、整合性を常に保証できる
+- 外部からRegistrationを直接操作できないため、不整合な状態が発生しない
+
+```php
+// Event.php（抜粋）
+public function register(UserId $userId, UserName $userName): Registration
+{
+    $this->ensureCanRegister($userId);  // ビジネスルールをここで強制
+    // ...
+}
+```
+
+### 2. UserはValueObjectのみ（Entityとして定義しない）
+
+**判断**: Userは`UserId`と`UserName`というValueObjectのみを定義し、Userエンティティは作成しない
+
+**理由**:
+- 認証・認可はLaravelの既存機能（Laravel User）に委譲
+- ドメイン層ではUserIdを識別子として受け取るだけで十分
+- UserエンティティをDomain層に作ると、Laravelの認証機能との二重管理が発生し、複雑性が増す
+
+### 3. Repository InterfaceをDomain層に定義
+
+**判断**: `EventRepositoryInterface`をDomain層に定義し、実装は`InMemoryEventRepository`としてInfrastructure層に配置
+
+**理由**:
+- 依存性逆転の原則（DIP）を適用し、Domain層が外部技術に依存しない構造を実現
+- テスト時はInMemory実装、本番時はEloquent実装と切り替えが容易
+- Domain層の単体テストがフレームワーク起動なしで実行可能になる
+
+### 4. ValueObjectによる自己検証
+
+**判断**: `Money`、`Capacity`、`EventId`などをValueObjectとして定義し、生成時に不変条件を検証
+
+**理由**:
+- 不正な値が存在できないことをコンパイル時（型）と実行時（バリデーション）の両方で保証
+- ビジネスルールが分散せず、ValueObject内に集約される
+- プリミティブ型を直接扱う場合に比べ、コードの意図が明確になる
+
+```php
+// Money.php（抜粋）
+public static function of(int $amount, string $currency = 'JPY'): self
+{
+    if ($amount < 0) {
+        throw new InvalidArgumentException('Money amount cannot be negative');
+    }
+    // ...
+}
+```
+
+### 5. UseCaseごとにInput/Output DTOを定義
+
+**判断**: 各UseCaseに専用のInputクラス・Outputクラスを用意
+
+**理由**:
+- UseCaseの入出力が明確になり、APIドキュメント代わりになる
+- Presentation層の変更（Web → CLI → GraphQL）があっても、UseCase層は影響を受けない
+- 単一責任の原則に従い、1UseCase = 1クラスとすることで、変更の影響範囲を限定
+
+## セットアップ手順
+
+### 前提条件
+
+- PHP 8.2以上
+- Composer
+
+### インストール
+
+```bash
+# リポジトリのクローン
+git clone https://github.com/your-username/event-booking-system.git
+cd event-booking-system
+
+# 依存パッケージのインストール
+composer install
+
+# 環境設定
+cp .env.example .env
+php artisan key:generate
+```
+
+### 動作確認
+
+```bash
+# テストの実行（Laravel起動不要）
+./vendor/bin/phpunit tests/Unit/Domain --testdox
+
+# 全テストの実行
+./vendor/bin/phpunit tests/Unit --testdox
+
+# 開発サーバーの起動
+php artisan serve
+```
+
+## テスト実行方法
+
+### Domain層の単体テスト
+
+```bash
+# Domain層のみ（Laravel起動不要、高速）
+./vendor/bin/phpunit tests/Unit/Domain --testdox
+```
+
+**特徴**:
+- 66テストを約0.01秒で実行
+- フレームワークへの依存がないため、純粋なPHPテストとして実行
+
+### UseCase統合テスト
+
+```bash
+# Application層（UseCaseテスト）
+./vendor/bin/phpunit tests/Unit/Application --testdox
+```
+
+### テスト結果サンプル
+
+```
+OK (66 tests, 124 assertions)
+
+Capacity
+ ✔ Of creates capacity with valid value
+ ✔ Of rejects zero capacity
+ ✔ Has room returns true when under capacity
+
+Event
+ ✔ Register creates registration for published event
+ ✔ Register fails when capacity exceeded
+ ✔ Register fails when user already registered
+ ...
+```
+
+## API仕様
+
+### エンドポイント一覧
+
+| メソッド | パス | 説明 |
+|----------|------|------|
+| POST | `/api/events` | イベント作成 |
+| GET | `/api/events` | イベント一覧取得 |
+| GET | `/api/events/{id}` | イベント詳細取得 |
+| POST | `/api/events/{eventId}/registrations` | 申込 |
+| DELETE | `/api/events/{eventId}/registrations/{id}` | キャンセル |
+
+### CLIコマンド
+
+```bash
+# イベント作成
+php artisan event:create "Laravel勉強会" 1000 10 "2026-04-01"
+
+# 申込
+php artisan event:register {eventId} {userId} "山田太郎"
+
+# キャンセル
+php artisan event:cancel {eventId} {registrationId}
+```
+
+## ライセンス
+
+MIT License

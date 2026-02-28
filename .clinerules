@@ -1,0 +1,84 @@
+AI_Rules.md
+# 🤖 AI活用ルール
+
+## 目的
+
+- クリーンアーキテクチャ復習用ポートフォリオ開発でAIを補助的に活用する
+- 設計構造を最優先に、Laravelは「道具」として使用
+- Domain層は純粋PHP、フレームワーク依存禁止
+
+---
+
+## 1. AIの立ち位置
+
+- 補助役：設計提案、コードサンプル、リファクタリング案、テスト例を出す
+- 最終判断は自分が行う
+- 設計ルール違反（DomainにLaravel依存など）は無条件で修正する
+
+---
+
+## 2. 基本ルール（AIに指示する前提）
+
+1. **層の境界を意識する**
+   - Domain: 純粋PHP、Laravel/Illuminate型禁止
+   - Application: UseCase単体で動作可能
+   - Infrastructure: モックRepository、モックPaymentGatewayのみLaravel使用可
+   - Presentation: API/CLIで簡易操作
+2. **命名規則**
+   - Class名 / ファイル名 / UseCase名はキャメルケースまたはPSR-12準拠
+   - ValueObjectやStatusは明示的にVOとして命名
+3. **設計優先**
+   - 「動くコード」より「設計の正しさ」を優先
+   - コード内コメントで設計意図を説明させる
+4. **テスト意識**
+   - Domain単体テスト可能なコードを必ず出力
+   - Laravel起動不要でテスト可能にする
+
+---
+
+## 3. 出力フォーマットルール
+
+- コードは必ず ```php で囲む
+- 設計意図をコメントで1〜2文添える
+- DomainとInfrastructureの境界を明記
+- UseCaseやRepositoryはInterfaceベースで提示
+
+---
+
+## 4. AI活用例（プロンプト例）
+
+| 利用シーン         | AIにお願いする内容                                                                 |
+| ------------------ | ---------------------------------------------------------------------------------- |
+| ドメインモデル設計 | 「Event, Registration, User, Money, Capacity, StatusのDomainクラス設計例を示して」 |
+| UseCase作成        | 「RegisterUser UseCaseのサンプルコードをInterface Repositoryを使って作って」       |
+| ValueObject作成    | 「Money ValueObjectの設計とテスト例を出して」                                      |
+| Repository実装     | 「EloquentRepositoryのモック実装例を提示」                                         |
+| テスト作成         | 「Domain単体テストのPHPUnit例を作って」                                            |
+| コードレビュー     | 「このコードのDomain層にLaravel型が混ざっていないかチェックして」                  |
+
+---
+
+## 5. ルール管理方法
+
+- プロジェクトルートに `AI_Rules.md` として保存
+- 必要に応じてブランチで「改善版ルール」を作る
+- AIに毎回コピーして参照させる
+
+---
+
+## 6. 注意事項
+
+- AIが出力したコードは「提案」として扱う
+- 複雑なビジネスロジックは自分で必ず確認
+- DomainにLaravel依存が混ざらないようチェック
+- UseCaseとRepositoryの境界を意識して採用
+
+---
+
+## 7. ポイントまとめ
+
+- Domainは純粋PHP、テスト可能
+- UseCaseはApplication層、Repository Interface使用
+- Infrastructure/PresentationにLaravelを限定
+- AIは補助、最終判断は自分
+- プロンプトやルールはこの1ファイルに集約
